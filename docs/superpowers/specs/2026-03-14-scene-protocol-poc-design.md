@@ -81,6 +81,12 @@ Two action types:
 
 `move` exists separately from `set` because it operates on `[x, y]` position and visually moves the object across the canvas. `set` handles everything else — opacity, colors, numeric props.
 
+**`set` prop routing:** The engine checks if `prop` matches a universal property name (`opacity`). If so, it tweens on the object directly. Otherwise, it tweens on `object.props`.
+
+**`to` field typing:** For `move`, `to` is an `[x, y]` array. For `set`, `to` is a scalar (number or hex color string).
+
+**Non-interpolatable values:** If the current value of a prop is `null`, the property snaps to the target value at time `t` with no interpolation. Duration is ignored.
+
 Actions at the same `t` run in parallel.
 
 ### Camera schema
@@ -146,7 +152,7 @@ Static camera for the POC.
 ### Responsibilities
 
 1. **Parse** — read the JSON, extract objects, sequence, camera
-2. **Validate** — check object IDs are unique, action targets reference existing object IDs, component names exist in registry
+2. **Validate** — check object IDs are unique, action targets reference existing object IDs, component names exist in registry, easing values are one of the four supported values
 3. **Instantiate** — for each object, look up component class in registry, create instance with position, opacity, and props
 4. **Build timeline** — for each sequence action, create a GSAP tween:
    - `move` → `gsap.to(object, { x, y, duration, ease, delay: t })`
@@ -165,7 +171,9 @@ Scene protocol easing values map to GSAP easing:
 
 ### Color interpolation
 
-Colors in the protocol are hex strings (`"#ff2222"`). For GSAP to tween colors, the scene engine converts hex to `{r, g, b}` objects, tweens numerically, and the component reads the current RGB values when drawing.
+Colors in the protocol are hex strings (`"#ff2222"`). At instantiation time, the engine converts all color-valued props from hex strings to `{r, g, b}` objects. Components always receive `{r, g, b}` objects, never hex strings. GSAP tweens the `r`, `g`, `b` values numerically. A shared `rgbToHex(r, g, b)` utility converts back to a CSS color string for `ctx.fillStyle`.
+
+**Color detection:** The engine identifies color props by checking if the value is a string matching the hex pattern (`/^#[0-9a-fA-F]{6}$/`). All other string values are treated as non-animatable and snap to the target value.
 
 ## Component Registry Design
 
@@ -187,12 +195,16 @@ Every component implements:
 
 ```
 class Component {
-  constructor(props)    — receives component-specific props, stores them
-  draw(ctx)             — draws itself on the Canvas 2D context at current position/opacity
+  constructor(props)    — receives component-specific props, stores them as this.props
+  draw(ctx)             — draws itself at (0, 0) on the Canvas 2D context
 }
 ```
 
-The component reads its own `position`, `opacity`, and `props` when drawing. GSAP mutates these values directly between frames. The draw loop calls `draw(ctx)` every frame, so the component always renders its current state.
+The engine sets `this.position` and `this.opacity` on the instance after construction. GSAP mutates `position`, `opacity`, and `props` values directly between frames.
+
+**Draw loop behavior:** Before calling `draw(ctx)`, the engine applies transforms: `ctx.save()`, `ctx.translate(position[0], position[1])`, `ctx.globalAlpha = opacity`. The component draws relative to `(0, 0)`. After `draw(ctx)`, the engine calls `ctx.restore()`. This means components are position-agnostic — they don't need to know where they are.
+
+**Draw order:** Objects are drawn in array order from the `objects` list (first = back, last = front). The litmus paper draws on top of the beaker so it visually dips into it.
 
 ### Component: chemistry.beaker
 
@@ -225,6 +237,10 @@ scene-protocol-poc/
   registry.js         — component registry hashmap
   scene.json          — the litmus test scene data
 ```
+
+## Canvas
+
+Canvas is fixed at 800x500 pixels. Camera position `[400, 250]` is the center of the canvas. After the animation timeline completes, the draw loop continues to hold the final frame.
 
 ## Tech Stack
 

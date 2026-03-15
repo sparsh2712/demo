@@ -1,0 +1,45 @@
+{
+  "objects": [
+    {
+      "id": "beaker",
+      "component": "chemistry.beaker",
+      "position": [300, 250],
+      "opacity": 1.0,
+      "props": {
+        "fill": 0.7,
+        "liquid_color": "#e8e8ff"
+      }
+    },
+    {
+      "id": "paper",
+      "component": "chemistry.litmus_strip",
+      "position": [300, 50],
+      "opacity": 1.0,
+      "props": {
+        "color": "#d4a574"
+      }
+    },
+    {
+      "id": "ph_scale",
+      "component": "common.scale",
+      "position": [550, 250],
+      "opacity": 0,
+      "props": {
+        "min": 0,
+        "max": 14,
+        "label": "pH",
+        "highlight": null
+      }
+    }
+  ],
+  "sequence": [
+    {"action": "move", "target": "paper", "to": [300, 280], "t": 0, "duration": 1.2, "easing": "ease-in"},
+    {"action": "set", "target": "paper", "prop": "color", "to": "#ff2222", "t": 1.2, "duration": 1.5, "easing": "linear"},
+    {"action": "set", "target": "beaker", "prop": "liquid_color", "to": "#ffcccc", "t": 1.2, "duration": 1.5, "easing": "linear"},
+    {"action": "set", "target": "ph_scale", "prop": "opacity", "to": 1.0, "t": 2.5, "duration": 0.5, "easing": "ease-in"},
+    {"action": "set", "target": "ph_scale", "prop": "highlight", "to": 2, "t": 3.0, "duration": 0.5, "easing": "ease-out"}
+  ],
+  "camera": [
+    {"t": 0, "position": [400, 250], "zoom": 1.0, "duration": 0}
+  ]
+}
